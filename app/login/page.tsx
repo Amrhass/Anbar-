@@ -44,7 +44,7 @@ function LoginInner() {
   const google = async () => { setBusy(true); setErr(await a.signInGoogle(next)); setBusy(false); };
   const send = async () => {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr("اكتب إيميل صح."); return; }
-    setBusy(true); const e = await a.sendEmailCode(email); setBusy(false);
+    setBusy(true); const e = await a.sendEmailCode(email, next); setBusy(false);
     setErr(e); if (!e) setSent(true);
   };
   const verify = async () => {
@@ -78,7 +78,7 @@ function LoginInner() {
           </>
         ) : (
           <>
-            <p className="text-sm">بعتنا كود من 6 أرقام على <b dir="ltr">{email}</b>. لو مش لاقيه بص في الـ Spam.</p>
+            <p className="text-sm">بعتنالك إيميل على <b dir="ltr">{email}</b>. افتحه من نفس الموبايل ودوس على الرابط اللي فيه، أو لو فيه كود من 6 أرقام اكتبه هنا. لو مش لاقيه بص في الـ Spam.</p>
             <div>
               <label className="label" htmlFor="cd">الكود</label>
               <input id="cd" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={8} className="field num text-center text-2xl tracking-[0.4em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
@@ -94,7 +94,7 @@ function LoginInner() {
           كمّل من غير تسجيل (البيانات على الموبايل ده بس)
         </button>
       )}
-      <p className="text-center text-xs text-on-surface-variant">مش هنبعتلك إعلانات، ومش هنشارك بياناتك مع حد.</p>
+      <p className="text-center text-xs text-on-surface-variant">مش هنبعتلك إعلانات، ومش هنشارك بياناتك مع حد. <Link href="/privacy" className="underline">الخصوصية</Link> · <Link href="/terms" className="underline">الشروط</Link></p>
     </div>
   );
 }

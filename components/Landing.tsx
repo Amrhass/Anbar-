@@ -211,6 +211,9 @@ export function Landing() {
           </p>
         )}
       </div>
+      <p className="text-center text-xs text-on-surface-variant">
+        <Link href="/privacy" className="underline">الخصوصية</Link>{" · "}<Link href="/terms" className="underline">الشروط</Link>
+      </p>
       {choice && <StartChoice cloud={a.cloud} onGuest={startGuest} onClose={() => setChoice(false)} />}
     </div>
   );
