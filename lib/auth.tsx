@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async sendEmailCode(addr, next = "/start") {
       if (!supabase) return "مش متاح";
-     const { error } = await supabase.auth.signInWithOtp({ email: addr.trim(), options: { shouldCreateUser: true, emailRedirectTo: ${location.origin}${next} } });
+     const { error } = await supabase.auth.signInWithOtp({ email: addr.trim(), options: { shouldCreateUser: true, emailRedirectTo: location.origin + next } });
     },
     async verifyEmailCode(addr, code) {
       if (!supabase) return "مش متاح";
