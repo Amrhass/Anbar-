@@ -20,7 +20,7 @@ interface AuthState {
   isOwner: boolean;
   guest: boolean;
   signInGoogle: (next?: string) => Promise<string | null>;
- sendEmailCode: (email: string, next?: string) => Promise<string | null>;
+  sendEmailCode: (email: string, next?: string) => Promise<string | null>;
   verifyEmailCode: (email: string, code: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   createFarm: (f: { name: string; gov?: string; area?: string; myName?: string }) => Promise<string | null>;
@@ -108,7 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async sendEmailCode(addr, next = "/start") {
       if (!supabase) return "مش متاح";
-     const { error } = await supabase.auth.signInWithOtp({ email: addr.trim(), options: { shouldCreateUser: true, emailRedirectTo: location.origin + next } });
+      const { error } = await supabase.auth.signInWithOtp({ email: addr.trim(), options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}${next}` } });
+      return error ? arError(error.message) : null;
     },
     async verifyEmailCode(addr, code) {
       if (!supabase) return "مش متاح";
