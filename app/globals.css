@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+/* الخط: IBM Plex Sans Arabic (محلي) + أيقونات Material Symbols خفيفة (نسخة مصغّرة) */
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/plex-arabic-400.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/plex-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/plex-arabic-500.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/plex-latin-500.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/plex-arabic-600.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/plex-latin-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/plex-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/plex-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face {
+  font-family: "Material Symbols Rounded";
+  font-style: normal;
+  font-display: block;
+  src: url("/fonts/symbols.woff2") format("woff2");
+}
+
+/* هيكل محايد (أبيض ورمادي) + لون واحد للتفاعل: الأخضر. الأحمر والأصفر للحالة بس. */
+@theme {
+  --color-primary: #2b6a3e;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #e8f2ea;
+  --color-on-primary-container: #1e5130;
+  --color-secondary: #475569;
+  --color-secondary-container: #e8f2ea;
+  --color-on-secondary-container: #1e5130;
+  --color-tertiary: #b45309;
+  --color-tertiary-container: #fff7eb;
+  --color-on-tertiary-container: #92400e;
+  --color-error: #dc2626;
+  --color-error-container: #fef2f2;
+  --color-on-error-container: #991b1b;
+  --color-surface: #ffffff;
+  --color-surface-low: #f8fafc;
+  --color-surface-mid: #f1f5f9;
+  --color-surface-high: #eef2f6;
+  --color-surface-highest: #e2e8f0;
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #64748b;
+  --color-outline: #94a3b8;
+  --color-outline-variant: #e2e8f0;
+  --color-inverse-surface: #0f172a;
+  --color-inverse-on-surface: #f8fafc;
+  --color-wa: #128c4a;
+  --font-sans: "IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, sans-serif;
+  /* حتتين بس: ٨-١٢ للحاويات، والدوائر للشارات */
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --shadow-lg: 0 6px 16px -4px rgb(15 23 42 / .18);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--color-surface-low);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+input, select, textarea { font-size: 16px; font-family: inherit; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal;
+  display: inline-block; white-space: nowrap; direction: ltr; user-select: none;
+  font-variation-settings: "FILL" 0;
+  -webkit-font-smoothing: antialiased;
+}
+.icon-fill { font-variation-settings: "FILL" 1; }
+
+/* كارت: أبيض، خط رفيع واحد، من غير ظل */
+.card { background: var(--color-surface); border: 1px solid var(--color-outline-variant); border-radius: 10px; }
+.card-outlined { background: var(--color-surface); border: 1px solid var(--color-outline-variant); border-radius: 10px; }
+/* مربع الأيقونة الصغير */
+.chip-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; background: var(--color-surface-mid); color: var(--color-on-surface-variant); }
+.chip-icon-green { background: var(--color-primary-container); color: var(--color-primary); }
+.chip-icon-amber { background: #fff; color: var(--color-tertiary); }
+.chip-icon-red { background: #fff; color: var(--color-error); }
+
+/* أزرار: ٤٤ بكسل، حتة ٨ */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 44px; padding: .5rem 1rem; border-radius: 8px; font-weight: 600; font-size: .9375rem;
+  border: 1px solid transparent;
+  transition: background-color .15s ease-out, border-color .15s ease-out, transform .12s ease-out;
+  text-align: center; line-height: 1.35;
+}
+.btn:active { transform: scale(.98); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-primary:hover { background: color-mix(in srgb, var(--color-primary) 88%, black); }
+.btn-ghost, .btn-outlined { background: var(--color-surface); border-color: var(--color-outline-variant); color: var(--color-on-surface); }
+.btn-outlined { color: var(--color-primary); }
+.btn-ghost:hover, .btn-outlined:hover { background: var(--color-surface-mid); }
+.btn-text { color: var(--color-primary); padding: 0 .75rem; min-height: 40px; font-weight: 500; }
+.btn-text:hover { background: var(--color-surface-mid); }
+.btn-wa { background: var(--color-wa); color: #fff; }
+.btn-wa:hover { background: #0f7a40; }
+.btn-danger { background: var(--color-error); color: #fff; }
+
+/* حقول: ٤٤ بكسل، حتة ٨، الوحدة جوه الخانة */
+.field {
+  width: 100%; min-height: 44px; padding: .5rem .875rem; border-radius: 8px;
+  border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface);
+  transition: border-color .15s ease-out, box-shadow .15s ease-out;
+}
+.field::placeholder { color: var(--color-outline); }
+.field:hover { border-color: var(--color-outline); }
+.field:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent); }
+.label { display: block; font-weight: 500; font-size: .875rem; margin-bottom: .375rem; color: var(--color-on-surface-variant); }
+.unit-field { position: relative; }
+.unit-field > span { position: absolute; inset-block: 0; inset-inline-end: .875rem; display: flex; align-items: center; color: var(--color-outline); font-size: .875rem; pointer-events: none; }
+.unit-field > .field { padding-inline-end: 3.5rem; }
+
+/* شارات وفلاتر */
+.chip {
+  display: inline-flex; align-items: center; gap: .375rem; min-height: 36px; padding: .3rem .875rem; border-radius: 999px;
+  border: 1px solid var(--color-outline-variant); background: var(--color-surface); color: var(--color-on-surface-variant);
+  font-size: .875rem; font-weight: 500; line-height: 1.35; text-align: start;
+  transition: background-color .15s ease-out, border-color .15s ease-out;
+}
+.chip:hover { background: var(--color-surface-mid); }
+.chip[aria-pressed="true"] {
+  background: var(--color-primary-container); border-color: color-mix(in srgb, var(--color-primary) 35%, transparent); color: var(--color-primary);
+  padding-inline-start: .625rem;
+}
+.chip[aria-pressed="true"]::before {
+  content: "\e5ca"; font-family: "Material Symbols Rounded"; font-size: 18px; line-height: 1;
+}
+.pill { display: inline-flex; align-items: center; gap: .25rem; border-radius: 999px; padding: .125rem .75rem; font-size: .8125rem; font-weight: 500; background: var(--color-primary-container); color: var(--color-primary); }
+
+/* تنبيهات: لون فاتح، وحافة ملونة على البداية (اليمين في العربي) */
+.banner { display: flex; align-items: flex-start; gap: .75rem; border-radius: 10px; padding: .875rem 1rem; border: 1px solid; border-inline-start-width: 4px; }
+.banner-error { background: var(--color-error-container); color: var(--color-on-error-container); border-color: #fecaca; border-inline-start-color: var(--color-error); }
+.banner-warn { background: var(--color-tertiary-container); color: var(--color-on-tertiary-container); border-color: #fde3b6; border-inline-start-color: #f28c28; }
+.banner-info { background: var(--color-primary-container); color: var(--color-on-primary-container); border-color: #cfe3d4; border-inline-start-color: var(--color-primary); }
+
+/* Checkbox M3 */
+input[type="checkbox"] { accent-color: var(--color-primary); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .35s cubic-bezier(.2, 0, 0, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .field { transition: none; }
+  .btn:active { transform: none; }
+  .rise { animation: none; }
+}
+
+@media print {
+  header, nav, .no-print { display: none !important; }
+  body { background: #fff; }
+  main { padding: 0 !important; max-width: none !important; }
+  .print-sheet { box-shadow: none; background: #fff; }
+}
+
+/* حركة صفحة البداية: هادية، transform و opacity بس */
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.anim-up { animation: fade-up .5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); }
+.anim-pop { animation: pop .38s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); }
+.anim-float { animation: float 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-up, .anim-pop, .anim-float { animation: none; }
+}
