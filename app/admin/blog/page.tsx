@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icons";
 import { PostView } from "@/components/blog/PostView";
 import { postDate } from "@/components/blog/PostCard";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 import { deletePost, getPostById, listAll, savePost, useIsAdmin } from "@/lib/posts-client";
 import { TAGS, randomSlug, slugify, validSlug, type Post } from "@/lib/posts";
 
@@ -90,6 +91,7 @@ function Editor({ id }: { id: string | null }) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [notify, setNotify] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -146,7 +148,18 @@ function Editor({ id }: { id: string | null }) {
     if (!f.id) { try { localStorage.removeItem(DRAFT_KEY); } catch {} }
     setF({ ...f, id: r.post.id, slug: r.post.slug, status: r.post.status, published_at: r.post.published_at });
     setSlugTouched(true);
-    setMsg({ ok: true, text: status === "published" ? "اتنشر. الناس تقدر تشوفه دلوقتي." : "اتحفظ مسودة. محدش شايفه غيرك." });
+    let text = status === "published" ? "اتنشر. الناس تقدر تشوفه دلوقتي." : "اتحفظ مسودة. محدش شايفه غيرك.";
+    if (status === "published" && f.status !== "published" && notify && supabase) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await fetch("/api/notify-article", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ postId: r.post.id }) });
+        const j = await res.json().catch(() => ({}));
+        if (j.sent) text += ` اتبعت إشعار لـ ${j.push} موبايل.`;
+        else if (j.reason === "already") text += " الإشعار اتبعت قبل كده.";
+        else text += " الإشعار ما اتبعتش.";
+      } catch { text += " الإشعار ما اتبعتش."; }
+    }
+    setMsg({ ok: true, text });
     if (!id) router.replace(`/admin/blog?id=${r.post.id}`);
   };
   const remove = async () => {
@@ -233,6 +246,8 @@ function Editor({ id }: { id: string | null }) {
           </section>
         </>
       )}
+
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> ابعت إشعار للناس أول ما تنشر المقال (مرة واحدة بس)</label>
 
       {msg && <p className={`banner ${msg.ok ? "banner-info" : "banner-error"}`} role="status">{msg.text}</p>}
 
