@@ -5,6 +5,7 @@ import { RegisterSW } from "@/components/RegisterSW";
 import { AuthProvider } from "@/lib/auth";
 import { Gate } from "@/components/Gate";
 import { QuickAdd } from "@/components/QuickAdd";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   title: "عنبر | دورتك كلها في جيبك",
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <BottomNav />
         </AuthProvider>
         <RegisterSW />
+        <Analytics />
       </body>
     </html>
   );
