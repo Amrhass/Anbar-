@@ -19,12 +19,14 @@ export async function POST(req: Request) {
   const postId = String(body?.postId ?? "");
   if (!postId) return NextResponse.json({ ok: false }, { status: 400 });
 
-  const { data: post } = await db.from("posts").select("id, slug, title, status").eq("id", postId).maybeSingle();
+  const { data: post } = await db.from("posts").select("id, slug, title, status, summary").eq("id", postId).maybeSingle();
   if (!post || post.status !== "published") return NextResponse.json({ ok: false, reason: "not published" }, { status: 404 });
   if (!(await once(db, `post:${post.id}`, null as any))) return NextResponse.json({ ok: true, sent: false, reason: "already" });
 
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:anbar@example.com", pub, priv);
-  const msg = JSON.stringify({ title: "مقال جديد في عنبر", body: post.title, url: `/blog/${post.slug}`, tag: `post-${post.id}` });
+  const sum = String((post as any).summary ?? "").trim().replace(/\s+/g, " ");
+  const short = sum.length > 140 ? sum.slice(0, 137) + "..." : sum;
+  const msg = JSON.stringify({ title: short ? `عنبر | ${post.title}` : "مقال جديد في عنبر", body: short || post.title, url: `/blog/${post.slug}`, tag: `post-${post.id}` });
   const { data: subs } = await db.from("push_subs").select("endpoint, keys");
   let push = 0;
   await Promise.all((subs ?? []).map(async (s: any) => {
