@@ -3,8 +3,9 @@ import { PRICE_LABELS, daysOld, type CompanyReport, type PriceItem } from "@/lib
 import { fmt, fmtRange, usePrices, whenLabel } from "@/components/Prices";
 import { Icon } from "@/components/Icons";
 
-const GROUPS: { id: "farm" | "chicks" | "market"; title: string }[] = [
+const GROUPS: { id: "farm" | "eggs" | "chicks" | "market"; title: string }[] = [
   { id: "farm", title: "الفراخ في المزرعة" },
+  { id: "eggs", title: "البيض" },
   { id: "chicks", title: "الكتاكيت" },
   { id: "market", title: "للمستهلك" },
 ];
@@ -112,6 +113,11 @@ export default function PricesPage() {
               {g.id === "chicks" && companies && <Companies data={companies} />}
             </div>
           ))}
+          {poultry && (
+            <p className="text-sm text-on-surface-variant">
+              المصدر: <a href={poultry.source.url} target="_blank" rel="noopener noreferrer" className="underline">{poultry.source.name}</a>
+            </p>
+          )}
           <p className="text-sm text-on-surface-variant">الأسعار بتختلف من منطقة للتانية ومن شركة للتانية، ودي أسعار استرشادية.</p>
         </>
       )}
