@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { askJson } from "@/lib/ai-text";
+import { fetchNabd } from "@/lib/nabd";
 import {
   COMPANY_PROMPT, EXTRACT_PROMPT, articleText, daysOld, parseNewsRss, sanitize, sanitizeCompanies,
   type CompanyReport, type PriceKind, type PriceReport,
@@ -64,7 +65,15 @@ async function find(kind: PriceKind) {
 
 export async function GET() {
   const kinds: PriceKind[] = ["poultry", "companies"];
-  const found = await Promise.all(kinds.map((k) => find(k).catch((e) => { console.error(`${k} failed`, e); return null; })));
+  // الأسعار الأساسية من جدول البورصة المنظّم، ولو وقع أو قديم نرجع لأخبار الجرايد
+  const poultry = async () => {
+    try {
+      const n = await fetchNabd();
+      if (n && daysOld(n.date) <= 3 && daysOld(n.date) >= -1) return n;
+    } catch (e) { console.warn("nabd failed", e); }
+    return find("poultry");
+  };
+  const found = await Promise.all(kinds.map((k) => (k === "poultry" ? poultry() : find(k)).catch((e) => { console.error(`${k} failed`, e); return null; })));
   kinds.forEach((k, i) => { if (found[i]) lastGood[k] = found[i]; });
   const report = (found[0] ?? lastGood.poultry ?? null) as PriceReport | null;
   const companies = (found[1] ?? lastGood.companies ?? null) as CompanyReport | null;
