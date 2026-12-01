@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "./Icons";
 import { useAuth } from "@/lib/auth";
 import { LatestPosts } from "./blog/LatestPosts";
+import { PricesStrip } from "./Prices";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -161,6 +162,8 @@ export function Landing() {
           <p className="text-center text-sm text-on-surface-variant">مجاني · بالعربي · الحساب اختياري</p>
         </div>
       </section>
+
+      <PricesStrip />
 
       <section className="space-y-2">
         <h2 className="px-1 text-sm font-semibold text-on-surface-variant">عندك مشكلة دلوقتي؟</h2>
