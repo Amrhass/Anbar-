@@ -34,14 +34,14 @@ export function whenLabel(date: string) {
 export function PricesStrip() {
   const s = usePrices();
   if (s.status === "error" || (s.status === "ok" && !s.report)) return null;
-  const pick: PriceKey[] = ["white_farm", "sasso_farm", "chick_white"];
+  const pick: PriceKey[] = ["white_farm", "sasso_farm", "egg_carton", "chick_white"];
   return (
     <Link href="/prices" className="block rounded-3xl bg-surface-low p-4 transition-colors hover:bg-surface-mid">
       <div className="mb-3 flex items-center justify-between text-sm text-on-surface-variant">
         <span className="font-medium">بورصة الدواجن {s.status === "ok" && s.report ? `· ${whenLabel(s.report.date)}` : ""}</span>
         <Icon name="chevron_left" size={20} />
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
         {pick.map((k) => {
           const it = s.status === "ok" ? s.report?.items.find((i) => i.key === k) : undefined;
           return (
@@ -54,6 +54,7 @@ export function PricesStrip() {
           );
         })}
       </div>
+      {s.status === "ok" && s.report && <div className="mt-2 text-xs text-on-surface-variant">المصدر: {s.report.source.name}</div>}
     </Link>
   );
 }
