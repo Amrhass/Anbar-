@@ -2,7 +2,7 @@
 // مفيش حد بيحدّثها بإيده. لو الخبر قديم أو الأرقام مش منطقية، مش بنعرضها.
 
 export type PriceKey =
-  | "white_farm" | "white_market" | "sasso_farm" | "sasso_market" | "baladi_market"
+  | "white_farm" | "white_market" | "sasso_farm" | "sasso_market" | "baladi_market" | "baladi_farm"
   | "mothers_farm" | "chick_white" | "chick_sasso" | "egg_carton";
 
 export type PriceKind = "poultry" | "companies";
@@ -16,27 +16,28 @@ export interface PriceReport {
   fetchedAt: string;
 }
 
-export const PRICE_LABELS: Record<PriceKey, { label: string; unit: string; group: "farm" | "market" | "chicks" }> = {
+export const PRICE_LABELS: Record<PriceKey, { label: string; unit: string; group: "farm" | "market" | "chicks" | "eggs" }> = {
   white_farm: { label: "الفراخ البيضاء", unit: "جنيه/كجم", group: "farm" },
   sasso_farm: { label: "الساسو", unit: "جنيه/كجم", group: "farm" },
+  baladi_farm: { label: "البلدي", unit: "جنيه/كجم", group: "farm" },
   mothers_farm: { label: "الأمهات", unit: "جنيه/كجم", group: "farm" },
   chick_white: { label: "كتكوت أبيض", unit: "جنيه", group: "chicks" },
   chick_sasso: { label: "كتكوت ساسو", unit: "جنيه", group: "chicks" },
   white_market: { label: "البيضاء للمستهلك", unit: "جنيه/كجم", group: "market" },
   sasso_market: { label: "الساسو للمستهلك", unit: "جنيه/كجم", group: "market" },
   baladi_market: { label: "البلدي للمستهلك", unit: "جنيه/كجم", group: "market" },
-  egg_carton: { label: "كرتونة البيض", unit: "جنيه", group: "market" },
+  egg_carton: { label: "كرتونة البيض (30)", unit: "جنيه", group: "eggs" },
 };
 
 const KIND_KEYS: Record<PriceKind, PriceKey[]> = {
-  poultry: ["white_farm", "white_market", "sasso_farm", "sasso_market", "baladi_market", "mothers_farm", "chick_white", "chick_sasso", "egg_carton"],
+  poultry: ["white_farm", "white_market", "sasso_farm", "sasso_market", "baladi_market", "baladi_farm", "mothers_farm", "chick_white", "chick_sasso", "egg_carton"],
   companies: [],
 };
 
 // حدود منطقية (جنيه). أي رقم برّاها غالباً اتقرا غلط
 const SANE: Record<PriceKey, [number, number]> = {
   white_farm: [25, 200], white_market: [30, 250], sasso_farm: [30, 250], sasso_market: [35, 300],
-  baladi_market: [40, 350], mothers_farm: [20, 200], chick_white: [2, 80], chick_sasso: [2, 80], egg_carton: [40, 400],
+  baladi_market: [40, 350], baladi_farm: [40, 350], mothers_farm: [20, 200], chick_white: [2, 80], chick_sasso: [2, 80], egg_carton: [40, 400],
 };
 
 const SOURCES: Record<string, string> = {
