@@ -155,11 +155,11 @@ export function Landing() {
             <button onClick={startGuest} className="btn btn-primary w-full text-lg">افتح عنبر <Icon name="arrow_back" size={20} /></button>
           ) : (
             <div className="space-y-2">
-              <Link href="/login" className="btn btn-primary w-full text-lg"><Icon name="person" size={20} /> اعمل حساب أو ادخل</Link>
-              <button onClick={startGuest} className="btn btn-ghost w-full">كمّل من غير تسجيل</button>
+              <button onClick={startGuest} className="btn btn-primary w-full text-lg">كمّل من غير تسجيل <Icon name="arrow_back" size={20} /></button>
+              <Link href="/login" className="btn btn-outlined w-full"><Icon name="person" size={20} /> اعمل حساب أو ادخل</Link>
             </div>
           )}
-          <p className="text-center text-sm text-on-surface-variant">مجاني · بالعربي · الحساب اختياري</p>
+          <p className="text-center text-sm text-on-surface-variant">مجاني · من غير إيميل ولا باسورد · الحساب اختياري</p>
         </div>
       </section>
 
