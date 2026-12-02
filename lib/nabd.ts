@@ -1,11 +1,16 @@
 // بورصة الدواجن من نبض المال (nabdmal.com): جدول أسعار منظّم بيتحدّث مرة في اليوم.
 // بنقرا 3 صفحات بس (بورصة، بيض، كتاكيت) وبنحتفظ بالنتيجة 3 ساعات، وبنعرض المصدر برابطه.
+// كل صفحة ليها تاريخ بيانات لوحدها مكتوب جنب الأسعار ("Data date / تاريخ البيانات")،
+// وكل مجموعة أسعار بتتنسب لتاريخ صفحتها، مش لأول وسم time في الصفحة ولا لوقت الجلب.
 // لو الصفحة اتغيّرت أو وقعت، الـ API بيرجع للطريقة القديمة (أخبار الجرايد).
-import { sanitize, type PriceItem, type PriceKey, type PriceReport } from "./prices.ts";
+import { daysOld, sanitize, type PriceItem, type PriceReport } from "./prices.ts";
 
 export const NABD_NAME = "نبض المال";
 export const NABD_BASE = "https://nabdmal.com/en/poultry-prices";
 export const NABD_PAGES = { bourse: `${NABD_BASE}/bourse`, eggs: `${NABD_BASE}/eggs`, chicks: `${NABD_BASE}/chicks` } as const;
+
+// صفحة أقدم من كده بنشيل صفوفها بدل ما نعرضها كأنها جديدة
+export const NABD_MAX_AGE_DAYS = 3;
 
 const clean = (s: string) =>
   s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -25,12 +30,16 @@ const num = (s: string | undefined) => {
   return m ? { min: Number(m[1]), max: Number(m[2] ?? m[1]) } : null;
 };
 
-/** تاريخ البيانات (بتوقيت القاهرة) من أول وسم time في الصفحة */
-export function dataDate(html: string): string | null {
-  const iso = html.match(/<time[^>]*dateTime="([^"]+)"/)?.[1];
+// التاريخ المكتوب جنب الأسعار نفسها: "Data date:" أو "تاريخ البيانات:" وبعدها وسم time.
+// ممنوع ناخد أول وسم time في الصفحة: فيه وسوم تانية (ساعة الذهب مثلاً) بتدّي تاريخ النهارده حتى لو الأسعار قديمة.
+const DATA_DATE_RE = /(?:Data date|تاريخ البيانات)[\s\S]{0,400}?<time[^>]*dateTime="([^"]+)"/;
+
+/** تاريخ البيانات (بتوقيت القاهرة) زي ما هو مكتوب في قسم البورصة، ووقته الأصلي. null لو مش مكتوب */
+export function dataDate(html: string): { date: string; iso: string } | null {
+  const iso = html.match(DATA_DATE_RE)?.[1];
   const d = iso ? new Date(iso) : null;
   if (!d || isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+  return { date: d.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }), iso: d.toISOString() };
 }
 
 const find = (rows: string[][], name: RegExp) => rows.find((r) => name.test(r[0]));
@@ -39,7 +48,7 @@ const find = (rows: string[][], name: RegExp) => rows.find((r) => name.test(r[0]
 export function parseBourse(html: string): PriceItem[] {
   const rows = tableRows(html);
   const out: PriceItem[] = [];
-  const add = (key: PriceKey, name: RegExp) => {
+  const add = (key: PriceItem["key"], name: RegExp) => {
     const r = find(rows, name);
     const a = num(r?.[1]), t = num(r?.[2]);
     if (!a || !t) return;
@@ -68,6 +77,27 @@ export function parseChicks(html: string): PriceItem[] {
   return out;
 }
 
+/** يبني التقرير من الـ HTML بتاع الصفحات التلاتة. كل مجموعة بتاخد تاريخ صفحتها، والصفحات القديمة بتتشال */
+export function buildReport(bourseHtml: string, eggsHtml: string | null, chicksHtml: string | null, now = new Date()): PriceReport | null {
+  const fresh = (d: { date: string } | null) => d !== null && daysOld(d.date, now) <= NABD_MAX_AGE_DAYS && daysOld(d.date, now) >= -1;
+  const b = dataDate(bourseHtml);
+  if (!fresh(b)) return null;
+  const items: PriceItem[] = parseBourse(bourseHtml).map((i) => ({ ...i, date: b!.date }));
+  const add = (html: string | null, parse: (h: string) => PriceItem[]) => {
+    if (!html) return;
+    const d = dataDate(html);
+    if (!fresh(d)) return;
+    items.push(...parse(html).map((i) => ({ ...i, date: d!.date })));
+  };
+  add(eggsHtml, parseEggs);
+  add(chicksHtml, parseChicks);
+  // نفس فلتر الأرقام المنطقية بتاع الطريقة القديمة
+  const ok = sanitize({ date: b!.date, items });
+  if (!ok || !ok.items.some((i) => i.key === "white_farm")) return null;
+  // تاريخ النشر هو التاريخ اللي المصدر نفسه كاتبه، مش وقت الجلب
+  return { date: ok.date, items: ok.items, source: { name: NABD_NAME, url: NABD_PAGES.bourse, title: "بورصة الدواجن اليوم", published: b!.iso }, fetchedAt: now.toISOString() };
+}
+
 async function get(url: string) {
   const res = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; AnbarBot/1.0; +https://anbar-mocha.vercel.app)", "Accept-Language": "en" },
@@ -77,19 +107,9 @@ async function get(url: string) {
   return res.text();
 }
 
-/** null لو صفحة البورصة نفسها وقعت أو الأرقام مش موجودة (والباقي اختياري) */
+/** null لو صفحة البورصة نفسها وقعت أو قديمة أو الأرقام مش موجودة (والباقي اختياري) */
 export async function fetchNabd(): Promise<PriceReport | null> {
   const [b, e, c] = await Promise.allSettled([get(NABD_PAGES.bourse), get(NABD_PAGES.eggs), get(NABD_PAGES.chicks)]);
   if (b.status !== "fulfilled") return null;
-  const date = dataDate(b.value);
-  const items = [
-    ...parseBourse(b.value),
-    ...(e.status === "fulfilled" ? parseEggs(e.value) : []),
-    ...(c.status === "fulfilled" ? parseChicks(c.value) : []),
-  ];
-  // نفس فلتر الأرقام المنطقية بتاع الطريقة القديمة
-  const ok = date ? sanitize({ date, items }) : null;
-  if (!ok || !ok.items.some((i) => i.key === "white_farm")) return null;
-  const now = new Date().toISOString();
-  return { date: ok.date, items: ok.items, source: { name: NABD_NAME, url: NABD_PAGES.bourse, title: "بورصة الدواجن اليوم", published: now }, fetchedAt: now };
+  return buildReport(b.value, e.status === "fulfilled" ? e.value : null, c.status === "fulfilled" ? c.value : null);
 }
