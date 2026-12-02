@@ -7,7 +7,7 @@ export type PriceKey =
 
 export type PriceKind = "poultry" | "companies";
 
-export interface PriceItem { key: PriceKey; min: number; max: number }
+export interface PriceItem { key: PriceKey; min: number; max: number; date?: string /* تاريخ السعر عند المصدر YYYY-MM-DD (لو مختلف عن تاريخ التقرير) */ }
 
 export interface PriceReport {
   date: string; // التاريخ المكتوب في الخبر YYYY-MM-DD
@@ -125,7 +125,9 @@ export function sanitize(raw: unknown, kind: PriceKind = "poultry"): { date: str
     const [lo, hi] = SANE[key];
     if (min < lo || max > hi || max - min > max * 0.5) continue;
     seen.add(key);
-    items.push({ key, min, max });
+    const item: PriceItem = { key, min, max };
+    if (typeof it.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(it.date)) item.date = it.date;
+    items.push(item);
   }
   const must: PriceKey[] = ["white_farm", "white_market"];
   if (!items.some((i) => must.includes(i.key))) return null;
