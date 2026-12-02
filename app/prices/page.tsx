@@ -1,6 +1,6 @@
 "use client";
 import { PRICE_LABELS, daysOld, type CompanyReport, type PriceItem } from "@/lib/prices";
-import { fmt, fmtRange, usePrices, whenLabel } from "@/components/Prices";
+import { fmt, fmtRange, groupDate, usePrices, whenLabel } from "@/components/Prices";
 import { Icon } from "@/components/Icons";
 
 const GROUPS: { id: "farm" | "eggs" | "chicks" | "market"; title: string }[] = [
@@ -105,20 +105,21 @@ export default function PricesPage() {
               <p>دي آخر أسعار لقيناها، وهي {whenLabel(poultry.date)}. ممكن تكون اتغيّرت.</p>
             </div>
           )}
-          {GROUPS.map((g) => (
-            <div key={g.id} className="space-y-5">
-              {poultry && (
-                <Group title={g.title} date={g.id === "farm" ? poultry.date : undefined} items={poultry.items.filter((i) => PRICE_LABELS[i.key].group === g.id)} />
-              )}
-              {g.id === "chicks" && companies && <Companies data={companies} />}
-            </div>
-          ))}
+          {GROUPS.map((g) => {
+            const gItems = poultry ? poultry.items.filter((i) => PRICE_LABELS[i.key].group === g.id) : [];
+            return (
+              <div key={g.id} className="space-y-5">
+                {poultry && <Group title={g.title} date={gItems.length ? groupDate(poultry, gItems) : undefined} items={gItems} />}
+                {g.id === "chicks" && companies && <Companies data={companies} />}
+              </div>
+            );
+          })}
           {poultry && (
             <p className="text-sm text-on-surface-variant">
               المصدر: <a href={poultry.source.url} target="_blank" rel="noopener noreferrer" className="underline">{poultry.source.name}</a>
             </p>
           )}
-          <p className="text-sm text-on-surface-variant">الأسعار بتختلف من منطقة للتانية ومن شركة للتانية، ودي أسعار استرشادية.</p>
+          <p className="text-sm text-on-surface-variant">دي أسعار سوق مُبلَّغ عنها واسترشادية، بتختلف من منطقة للتانية ومن شركة للتانية، ومش ضمان لسعر التعامل الفعلي عندك.</p>
         </>
       )}
     </div>
