@@ -61,9 +61,6 @@ export function PostView({ slug, preview }: { slug?: string; preview?: Post }) {
 
       <Prose body={post.body} />
 
-      <p className="border-t border-outline-variant pt-4 text-sm text-on-surface-variant">
-        ده ملخص مبسّط للبحث عشان المربي يستفيد منه. أي دوا أو تغيير في البرنامج اسأل فيه الدكتور الأول.
-      </p>
       {!preview && (
         <div className="flex flex-wrap gap-2">
           <a className="btn btn-wa flex-1" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer"><Icon name="share" size={20} /> ابعته على واتساب</a>
