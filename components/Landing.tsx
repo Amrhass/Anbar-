@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./Icons";
 import { useAuth } from "@/lib/auth";
 import { LatestPosts } from "./blog/LatestPosts";
 import { PricesStrip } from "./Prices";
+import { FacebookFollow } from "./Facebook";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -214,9 +215,12 @@ export function Landing() {
           </p>
         )}
       </div>
-      <p className="text-center text-xs text-on-surface-variant">
-        <Link href="/privacy" className="underline">الخصوصية</Link>{" · "}<Link href="/terms" className="underline">الشروط</Link>
-      </p>
+      <div className="flex flex-col items-center gap-2">
+        <FacebookFollow />
+        <p className="text-center text-xs text-on-surface-variant">
+          <Link href="/privacy" className="underline">الخصوصية</Link>{" · "}<Link href="/terms" className="underline">الشروط</Link>
+        </p>
+      </div>
       {choice && <StartChoice cloud={a.cloud} onGuest={startGuest} onClose={() => setChoice(false)} />}
     </div>
   );
