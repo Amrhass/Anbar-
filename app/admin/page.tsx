@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/Icons";
 const ITEMS: { href: string; t: string; d: string; icon: IconName }[] = [
   { href: "/admin/blog", t: "المقالات", d: "اكتب ملخصات الأبحاث وانشرها.", icon: "menu_book" },
   { href: "/admin/programs", t: "برامج التحصين", d: "ضيف برنامج يظهر لكل المربيين يختاروا منه.", icon: "vaccines" },
+  { href: "/admin/announce", t: "إشعار للمشتركين", d: "ابعت إعلان لكل اللي مفعّلين الإشعارات.", icon: "notifications" },
 ];
 
 export default function Admin() {
