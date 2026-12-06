@@ -6,6 +6,7 @@ import { getPost, useIsAdmin } from "@/lib/posts-client";
 import { readMinutes, type Post } from "@/lib/posts";
 import { Prose } from "./Prose";
 import { postDate } from "./PostCard";
+import { FacebookFollow } from "@/components/Facebook";
 
 export function PostView({ slug, preview }: { slug?: string; preview?: Post }) {
   const [post, setPost] = useState<Post | null | undefined>(preview ?? undefined);
@@ -67,6 +68,7 @@ export function PostView({ slug, preview }: { slug?: string; preview?: Post }) {
           {admin && <Link href={`/admin/blog?id=${post.id}`} className="btn btn-ghost"><Icon name="edit" size={20} /> عدّل</Link>}
         </div>
       )}
+      {!preview && <div className="flex justify-center border-t border-outline-variant pt-4"><FacebookFollow /></div>}
     </article>
   );
 }
