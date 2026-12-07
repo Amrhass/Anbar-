@@ -6,6 +6,7 @@ import { AuthProvider } from "@/lib/auth";
 import { Gate } from "@/components/Gate";
 import { QuickAdd } from "@/components/QuickAdd";
 import { PushPrompt } from "@/components/PushPrompt";
+import { FirstLogPrompt } from "@/components/FirstLogPrompt";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto max-w-6xl px-4 pb-32 pt-4 md:px-6 md:pb-16"><Gate>{children}</Gate></main>
           <QuickAdd />
           <PushPrompt />
+          <FirstLogPrompt />
           <BottomNav />
         </AuthProvider>
         <RegisterSW />

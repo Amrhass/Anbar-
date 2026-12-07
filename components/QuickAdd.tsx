@@ -8,6 +8,7 @@ import { isLayer } from "@/lib/breeds";
 import { Icon, type IconName } from "./Icons";
 import { useLogGuard, IssueList } from "./LogChecks";
 import { afterLogSaved, alertWhatsAppText, type AlertEvent } from "@/lib/notify-client";
+import { markLogSaved } from "@/lib/firstlog";
 import Link from "next/link";
 
 const toNum = (s: string) => {
@@ -35,6 +36,15 @@ export function QuickAdd() {
   useEffect(() => {
     const on = () => setOpen(true);
     window.addEventListener("anbar:quick", on);
+    // لينك الإشعار اليومي: /round?quick=1 يفتح التسجيل على طول
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.get("quick") === "1") {
+        setOpen(true);
+        u.searchParams.delete("quick");
+        window.history.replaceState({}, "", u.pathname + (u.search ? u.search : "") + u.hash);
+      }
+    } catch {}
     return () => window.removeEventListener("anbar:quick", on);
   }, []);
 
@@ -62,6 +72,7 @@ export function QuickAdd() {
       const nr = { ...r, logs: [...r.logs.filter((l) => l.day !== day), next].sort((a, b) => a.day - b.day) };
       upsert(nr);
       setSaved(true);
+      markLogSaved();
       setTimeout(() => setOpen(false), 600);
       afterLogSaved(nr, day);
     }, force);

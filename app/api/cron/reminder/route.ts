@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   let farms = 0;
   for (const [farmId, lines] of byFarm) {
     if (!(await once(db, `daily:${farmId}:${stamp}`, farmId))) continue;
-    await sendToFarm(db, farmId, { title: "عنبر: تفكير بالليل", body: lines.join("\n"), url: "/", tag: `daily-${stamp}` });
+    await sendToFarm(db, farmId, { title: "عنبر: تفكير بالليل", body: lines.join("\n"), url: "/round?quick=1", tag: `daily-${stamp}` });
     farms++;
   }
   return NextResponse.json({ ok: true, farms });
