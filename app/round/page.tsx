@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { useCurrentRound } from "@/lib/current";
 import { useLogGuard, IssueList } from "@/components/LogChecks";
 import { afterLogSaved } from "@/lib/notify-client";
+import { markLogSaved } from "@/lib/firstlog";
 import { BREEDS, BREED_TYPE_LABEL, breedInfo, kindOf, isLayer, type RoundKind } from "@/lib/breeds";
 import { type Program } from "@/lib/programs";
 import { usePrograms, findProgram, vaccinesOf } from "@/lib/programs-client";
@@ -57,6 +58,7 @@ export default function RoundPage() {
     return (
       <NewRound
         hasRounds={rounds.length > 0}
+        last={rounds[rounds.length - 1]}
         onCancel={() => setCreating(false)}
         onCreate={(r) => { upsert(r); setActiveId(r.id); setCreating(false); }}
       />
@@ -87,7 +89,71 @@ const KINDS: { id: RoundKind; title: string; icon: IconName; sub: string; points
   },
 ];
 
-function NewRound({ onCreate, onCancel, hasRounds }: { onCreate: (r: Round) => void; onCancel: () => void; hasRounds: boolean }) {
+
+/** بداية سريعة: حقلين وزر واحد. القيم اللي بنعرفها بس هي اللي بتتعبى،
+ *  وعدد الكتاكيت وتاريخ الوصول لازم المستخدم يكتبهم بنفسه. */
+function QuickStart({ onCreate, onFull, last }: { onCreate: (r: Round) => void; onFull: () => void; last?: Round }) {
+  const [chicks, setChicks] = useState(last ? String(last.chicks) : "");
+  const [arrival, setArrival] = useState("");
+  const [breed, setBreed] = useState<Breed>(last?.breed ?? "ross");
+  const programs = usePrograms();
+  const info = breedInfo(breed);
+  const ok = Number(chicks) > 0 && !!arrival;
+  const start = () => {
+    if (!ok) return;
+    const programId = info.program;
+    const vax = vaccinesOf(findProgram(programs, programId) ?? programs[0]);
+    onCreate({
+      id: uid(),
+      name: "دورة " + new Date(arrival + "T00:00:00").toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" }),
+      startDate: arrival,
+      chicks: Math.round(Number(chicks)),
+      breed,
+      marketDay: info.marketDay,
+      programId,
+      vaccines: vax,
+      doneVaccines: [],
+      doneTasks: {},
+      logs: [],
+    });
+  };
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div>
+        <h1 className="text-[26px] font-bold leading-tight text-on-surface">ابدأ دورتك</h1>
+        <p className="mt-1 text-on-surface-variant">حاجتين بس، والباقي عنبر بيظبطه لوحده.</p>
+      </div>
+      <div className="card space-y-4 p-4">
+        <div>
+          <label className="label" htmlFor="q-chicks">عدد الكتاكيت</label>
+          <input id="q-chicks" inputMode="numeric" className="field num" placeholder="مثلاً 5000" value={chicks} onChange={(e) => setChicks(e.target.value.replace(/[^\d]/g, ""))} required />
+        </div>
+        <div>
+          <label className="label" htmlFor="q-arrival">تاريخ وصول الطيور</label>
+          <input id="q-arrival" type="date" className="field" value={arrival} onChange={(e) => setArrival(e.target.value)} required />
+          <div className="mt-2 flex items-center gap-2">
+            <button type="button" className="btn btn-ghost px-3 py-1 text-sm" onClick={() => setArrival(todayISO())}>الطيور وصلت النهارده</button>
+            <span className="text-xs text-on-surface-variant">العمر بيحسب من التاريخ ده، فاتأكد منه.</span>
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="q-breed">السلالة</label>
+          <select id="q-breed" className="field" value={breed} onChange={(e) => setBreed(e.target.value as Breed)}>
+            {BREEDS.filter((b) => kindOf(b.id) === "broiler").map((b) => (
+              <option key={b.id} value={b.id}>{b.name} · {b.cycle}</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-on-surface-variant">التسويق يوم {info.marketDay} وبرنامج التحصين الأساسي. تقدر تغيرهم بعدين من صفحة الدورة.</p>
+        </div>
+        <button type="button" className="btn btn-primary w-full" disabled={!ok} onClick={start}>ابدأ الدورة</button>
+        <button type="button" className="btn btn-ghost w-full" onClick={onFull}>عايز تظبط كل حاجة بنفسك؟</button>
+      </div>
+    </div>
+  );
+}
+
+function NewRound({ onCreate, onCancel, hasRounds, last }: { onCreate: (r: Round) => void; onCancel: () => void; hasRounds: boolean; last?: Round }) {
+  const [quick, setQuick] = useState(true);
   const [kind, setKind] = useState<RoundKind>("broiler");
   const [name, setName] = useState("دورة " + new Date().toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" }));
   const [arrival, setArrival] = useState(todayISO());
@@ -102,6 +168,8 @@ function NewRound({ onCreate, onCancel, hasRounds }: { onCreate: (r: Round) => v
   const ageDays = layer ? Math.max(1, Math.round(Number(age) * 7) || 1) : Math.max(1, Math.round(Number(age)) || 1);
   const endDay = layer ? Math.round(Number(end) * 7) : Math.round(Number(end));
   const valid = Number(chicks) > 0 && arrival && endDay > ageDays && (layer ? Number(end) >= 40 : Number(end) >= 25);
+
+  if (quick) return <QuickStart onCreate={onCreate} last={last} onFull={() => setQuick(false)} />;
 
   const pickKind = (k: RoundKind) => {
     setKind(k);
@@ -228,6 +296,7 @@ function NewRound({ onCreate, onCancel, hasRounds }: { onCreate: (r: Round) => v
 
         <div className="flex gap-3">
           <button type="submit" className="btn btn-primary flex-1" disabled={!valid}>ابدأ الدورة</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setQuick(true)}>رجوع للبداية السريعة</button>
           {hasRounds && <button type="button" className="btn btn-ghost" onClick={onCancel}>إلغاء</button>}
         </div>
       </form>
@@ -496,6 +565,7 @@ function DayLog({ round, day, onChange }: { round: Round; day: number; onChange:
       afterLogSaved(next, day);
       setDeaths(String(log.deaths));
       setSaved(true);
+      markLogSaved();
     }, force);
   };
   const fix = (field: string, value: number) => {
@@ -812,4 +882,4 @@ function RoundActions({ round, onChange, onDelete }: { round: Round; onChange: (
       )}
     </>
   );
-}
+                              }
