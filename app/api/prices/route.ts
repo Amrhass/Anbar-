@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { askJson } from "@/lib/ai-text";
-import { fetchNabd } from "@/lib/nabd";
+import { fetchNabd, fetchNabdFeed } from "@/lib/nabd";
 import {
   COMPANY_PROMPT, EXTRACT_PROMPT, articleText, daysOld, parseNewsRss, sanitize, sanitizeCompanies,
   type CompanyReport, type PriceKind, type PriceReport,
@@ -19,10 +19,10 @@ const SEARCH: Record<PriceKind, { queries: string[]; prompt: string; maxAge: num
     queries: ["أسعار الدواجن اليوم بورصة", "بورصة الدواجن اليوم سعر الفراخ البيضاء"],
     prompt: EXTRACT_PROMPT, maxAge: 3, parse: (r) => sanitize(r, "poultry"),
   },
-  // أخبار أسعار الشركات مش بتنزل كل يوم، فبنقبل خبر لحد أسبوع
+  // أخبار أسعار الشركات مش بتنزل كل يوم، فبنقبل خبر لحد 3 أيام (ولو مفيش، الجدول المنظّم بتاع نبض المال هو الأساس)
   companies: {
     queries: ["أسعار الأعلاف اليوم في الشركات بادي نامي ناهي", "أسعار الأعلاف اليوم تباين البادي والنامي والناهي"],
-    prompt: COMPANY_PROMPT, maxAge: 7, parse: sanitizeCompanies,
+    prompt: COMPANY_PROMPT, maxAge: 3, parse: sanitizeCompanies,
   },
 };
 
@@ -73,16 +73,26 @@ export async function GET() {
     } catch (e) { console.warn("nabd failed", e); }
     return find("poultry");
   };
-  const found = await Promise.all(kinds.map((k) => (k === "poultry" ? poultry() : find(k)).catch((e) => { console.error(`${k} failed`, e); return null; })));
+  // الأعلاف: جدول نبض المال المنظّم الأول، ولو وقع أو قديم نرجع لأخبار الجرايد
+  const companies = async () => {
+    try {
+      const n = await fetchNabdFeed();
+      if (n && daysOld(n.date) <= 3 && daysOld(n.date) >= -1) return n;
+    } catch (e) { console.warn("nabd feed failed", e); }
+    return find("companies");
+  };
+  const found = await Promise.all(kinds.map((k) => (k === "poultry" ? poultry() : companies()).catch((e) => { console.error(`${k} failed`, e); return null; })));
   kinds.forEach((k, i) => { if (found[i]) lastGood[k] = found[i]; });
-  const report = (found[0] ?? lastGood.poultry ?? null) as PriceReport | null;
-  const companies = (found[1] ?? lastGood.companies ?? null) as CompanyReport | null;
-  if (!report && !companies) {
+  // آخر نسخة في الذاكرة ما تفضلش تتعرض للأبد لو المصدر وقع: أقدم من 3 أيام بنرميها
+  const recent = (r: unknown) => (r && daysOld((r as { date: string }).date) <= 3 ? r : null);
+  const report = (found[0] ?? recent(lastGood.poultry) ?? null) as PriceReport | null;
+  const companiesReport = (found[1] ?? recent(lastGood.companies) ?? null) as CompanyReport | null;
+  if (!report && !companiesReport) {
     return NextResponse.json({ error: "الأسعار مش متاحة دلوقتي." }, { status: 503, headers: { "Cache-Control": "public, s-maxage=300" } });
   }
   const fresh = found.every(Boolean);
   return NextResponse.json(
-    { report, companies },
+    { report, companies: companiesReport },
     { headers: { "Cache-Control": fresh ? "public, s-maxage=10800, stale-while-revalidate=86400" : "public, s-maxage=900" } },
   );
 }

@@ -1,13 +1,16 @@
 // بورصة الدواجن من نبض المال (nabdmal.com): جدول أسعار منظّم بيتحدّث مرة في اليوم.
 // بنقرا 3 صفحات بس (بورصة، بيض، كتاكيت) وبنحتفظ بالنتيجة 3 ساعات، وبنعرض المصدر برابطه.
+// ونفس المصدر فيه صفحة أعلاف الشركات (بادي/نامي/ناهي لكل مصنع) بتاخد تاريخ بيانات زيها زي البورصة.
 // كل صفحة ليها تاريخ بيانات لوحدها مكتوب جنب الأسعار ("Data date / تاريخ البيانات")،
 // وكل مجموعة أسعار بتتنسب لتاريخ صفحتها، مش لأول وسم time في الصفحة ولا لوقت الجلب.
 // لو الصفحة اتغيّرت أو وقعت، الـ API بيرجع للطريقة القديمة (أخبار الجرايد).
-import { daysOld, sanitize, type PriceItem, type PriceReport } from "./prices.ts";
+import { daysOld, sanitize, sanitizeCompanies, type CompanyFeed, type CompanyReport, type PriceItem, type PriceReport } from "./prices.ts";
 
 export const NABD_NAME = "نبض المال";
 export const NABD_BASE = "https://nabdmal.com/en/poultry-prices";
 export const NABD_PAGES = { bourse: `${NABD_BASE}/bourse`, eggs: `${NABD_BASE}/eggs`, chicks: `${NABD_BASE}/chicks` } as const;
+// صفحة الأعلاف بالعربي عشان أسماء الشركات تطلع عربي زي ما هي مكتوبة (نفس الجدول في /en/ بالإنجليزي)
+export const NABD_FEED_PAGE = "https://nabdmal.com/poultry-prices/feed";
 
 // صفحة أقدم من كده بنشيل صفوفها بدل ما نعرضها كأنها جديدة
 export const NABD_MAX_AGE_DAYS = 3;
@@ -112,4 +115,49 @@ export async function fetchNabd(): Promise<PriceReport | null> {
   const [b, e, c] = await Promise.allSettled([get(NABD_PAGES.bourse), get(NABD_PAGES.eggs), get(NABD_PAGES.chicks)]);
   if (b.status !== "fulfilled") return null;
   return buildReport(b.value, e.status === "fulfilled" ? e.value : null, c.status === "fulfilled" ? c.value : null);
+}
+
+// ---------- أعلاف الشركات (بادي/نامي/ناهي) من نفس الموقع ----------
+
+// الخانة زي "25,950 23.5%": السعر وبعده نسبة البروتين. ممنوع نقرا البروتين كأنه جزء من السعر.
+const feedCell = (s: string | undefined) => {
+  const m = (s ?? "").replace(/\s+/g, " ").trim().match(/^(\d[\d,]*)(?:\s+(\d+(?:\.\d+)?)%)?$/);
+  if (!m) return null;
+  const price = Number(m[1].replace(/,/g, ""));
+  return isFinite(price) ? price : null;
+};
+
+/** كل صفوف الأعلاف: [اسم المصنع، بادي، نامي، ناهي]، وبنشيل صف العنوان وأي صف مش فيه سعر */
+export function parseFeed(html: string): CompanyFeed[] {
+  const out: CompanyFeed[] = [];
+  for (const r of tableRows(html)) {
+    if (r.length < 4) continue;
+    const name = r[0].replace(/^شركة\s+/, "").trim();
+    if (!name || /^(الشركة|Company|Feed mill)$/i.test(name)) continue;
+    const starter = feedCell(r[1]), grower = feedCell(r[2]), finisher = feedCell(r[3]);
+    if (starter == null && grower == null && finisher == null) continue;
+    out.push({ company: name, starter: starter ?? undefined, grower: grower ?? undefined, finisher: finisher ?? undefined });
+  }
+  return out;
+}
+
+/** تقرير الأعلاف بنفس قواعد البورصة: تاريخ الصفحة نفسها، والصفحة القديمة بتتشال */
+export function buildFeedReport(html: string, now = new Date()): CompanyReport | null {
+  const d = dataDate(html);
+  if (!d) return null;
+  const age = daysOld(d.date, now);
+  if (age > NABD_MAX_AGE_DAYS || age < -1) return null;
+  // نفس فلتر الأرقام والأسماء بتاع طريقة الأخبار، عشان القواعد تفضل واحدة
+  const ok = sanitizeCompanies({ date: d.date, companies: parseFeed(html) });
+  if (!ok) return null;
+  return { date: ok.date, companies: ok.companies, source: { name: NABD_NAME, url: NABD_FEED_PAGE, title: "أسعار أعلاف الدواجن اليوم", published: d.iso }, fetchedAt: now.toISOString() };
+}
+
+/** null لو الصفحة وقعت أو تاريخها قديم أو الجدول مش مقروء */
+export async function fetchNabdFeed(): Promise<CompanyReport | null> {
+  try {
+    return buildFeedReport(await get(NABD_FEED_PAGE));
+  } catch {
+    return null;
+  }
 }

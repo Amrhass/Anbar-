@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseBourse, parseEggs, parseChicks, dataDate, buildReport } from "../lib/nabd.ts";
+import { parseBourse, parseEggs, parseChicks, parseFeed, dataDate, buildReport, buildFeedReport, NABD_FEED_PAGE } from "../lib/nabd.ts";
 
 const row = (n: string, ...v: string[]) => `<tr><th scope="row"><span><img src="x.svg"/>${n}</span></th>${v.map((x) => `<td><bdi class="num">${x}</bdi></td>`).join("")}</tr>`;
 // زي الصفحة الحقيقية: "Data date:" وبعدها وسم time
@@ -69,4 +69,34 @@ test("buildReport: feed-age rows never masquerade as today's", () => {
   const now = new Date("2026-12-02T10:00:00+02:00");
   const bourse = page(row("White broiler chicken", "64", "63"), "2026-11-24T09:00:00.000Z", "November 24, 2026"); // عمره 8 أيام
   assert.equal(buildReport(bourse, null, null, now), null);
+});
+
+// صفحة أعلاف الشركات: نفس شكل الجدول، والخانة فيها السعر وبعده نسبة البروتين
+const feedRow = (n: string, s: string, g: string, f: string) =>
+  `<tr><th scope="row">${n}</th><td><bdi class="num">${s}</bdi></td><td><bdi class="num">${g}</bdi></td><td><bdi class="num">${f}</bdi></td></tr>`;
+const feedPage = (rows: string, iso = "2026-12-09T04:01:05.000Z") =>
+  `<table><thead><tr><th>الشركة</th><th>بادي</th><th>نامي</th><th>ناهي</th></tr></thead><tbody>${rows}</tbody></table><p>${stamp(iso, "9 ديسمبر 2026")}</p>`;
+const threeMills = feedRow("نيو هوب", "25,950 23.5%", "25,500 21.5%", "25,500 19.5%")
+  + feedRow("الإيمان", "22,750 23%", "22,650 21%", "22,500 19%")
+  + feedRow("الدقهلية", "25,900 23%", "25,500 21%", "25,400 19%");
+
+test("feed table: the protein percent is not read as part of the price", () => {
+  assert.deepEqual(parseFeed(feedPage(feedRow("نيو هوب", "25,950 23.5%", "25,500 21.5%", "25,500 19.5%"))), [
+    { company: "نيو هوب", starter: 25950, grower: 25500, finisher: 25500 },
+  ]);
+});
+
+test("feed report: page date, Arabic mill names, source link", () => {
+  const now = new Date("2026-12-09T10:00:00+02:00");
+  const r = buildFeedReport(feedPage(threeMills), now)!;
+  assert.equal(r.date, "2026-12-09");
+  assert.equal(r.source.url, NABD_FEED_PAGE);
+  assert.deepEqual(r.companies.map((c) => [c.company, c.starter]), [["نيو هوب", 25950], ["الإيمان", 22750], ["الدقهلية", 25900]]);
+});
+
+test("feed report: stale page, short table and broken page give nothing", () => {
+  const now = new Date("2026-12-09T10:00:00+02:00");
+  assert.equal(buildFeedReport(feedPage(threeMills, "2026-12-04T04:01:00.000Z"), now), null); // أقدم من 3 أيام
+  assert.equal(buildFeedReport(feedPage(feedRow("نيو هوب", "25,950 23.5%", "25,500 21.5%", "25,500 19.5%")), now), null); // أقل من 3 شركات
+  assert.equal(buildFeedReport("<html>moved</html>", now), null);
 });
