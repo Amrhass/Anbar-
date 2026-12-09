@@ -56,10 +56,12 @@ function Companies({ data }: { data: CompanyReport }) {
           {rows.map((r) => (
             <tr key={r.company}>
               <th scope="row" className="px-4 py-3 text-start font-medium">
-                {r.company}
-                {r.starter != null && r.starter === cheapest && (
-                  <span className="ms-1.5 rounded-full bg-primary-container px-2 py-0.5 text-[11px] font-medium text-on-primary-container">الأرخص</span>
-                )}
+                <span className="inline-flex items-center gap-2.5">
+                  <span>{r.company}</span>
+                  {r.starter != null && r.starter === cheapest && (
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-primary-container px-2 py-0.5 text-[11px] font-medium text-on-primary-container">الأرخص</span>
+                  )}
+                </span>
               </th>
               <td className="px-2 py-3 text-end font-semibold">{cell(r.starter)}</td>
               <td className="px-2 py-3 text-end">{cell(r.grower)}</td>
