@@ -59,7 +59,7 @@ function Companies({ data }: { data: CompanyReport }) {
                 <span className="inline-flex items-center gap-2.5">
                   <span>{r.company}</span>
                   {r.starter != null && r.starter === cheapest && (
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-primary-container px-2 py-0.5 text-[11px] font-medium text-on-primary-container">الأرخص</span>
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-primary-container px-1.5 py-0.5 text-[11px] font-medium text-on-primary-container">الأرخص</span>
                   )}
                 </span>
               </th>
